@@ -1,0 +1,19 @@
+aws_region      = "us-east-1"
+environment     = "test"
+cluster_name    = "test-eks"
+vpc_cidr        = "10.42.0.0/16"
+kubernetes_version = "1.30"
+
+# For production, replace this with trusted office/VPN IP ranges.
+endpoint_public_access_cidrs = ["203.0.113.10/32"]
+
+node_instance_types = ["t3.small"]
+node_disk_size      = 30
+
+enable_container_insights     = true
+enable_cluster_autoscaler_iam = true
+
+tags = {
+  env = "test"
+}
+

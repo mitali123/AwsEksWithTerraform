@@ -1,0 +1,18 @@
+aws_region      = "us-east-1"
+environment     = "dev"
+cluster_name    = "dev-eks"
+kubernetes_version = "1.30"
+
+endpoint_public_access_cidrs = ["203.0.113.10/32"]
+
+node_instance_types = ["t3.small"]
+node_disk_size      = 30
+
+enable_container_insights     = true
+enable_cluster_autoscaler_iam = true
+
+tags = {
+  Owner      = "platform"
+  CostCenter = "shared"
+}
+

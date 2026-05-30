@@ -1,0 +1,12 @@
+# Optional root-module backend example. The deployable dev environment already
+# includes an S3 backend block in environments/dev/backend.tf and expects backend
+# values through terraform init -backend-config.
+terraform {
+  backend "s3" {
+    bucket         = "replace-with-your-terraform-state-bucket"
+    key            = "eks/dev/terraform.tfstate"
+    region         = "us-east-1"
+    dynamodb_table = "replace-with-your-terraform-lock-table"
+    encrypt        = true
+  }
+}
