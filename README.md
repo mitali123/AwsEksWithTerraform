@@ -70,18 +70,6 @@ Default networking values are defined in `variables.tf` and can be overridden pe
 - `environments/dev`: Deployable environment wrapper with remote state backend.
 - `.github/workflows/terraform.yml`: Plan and approval-gated apply workflow.
 
-## Quick Start
-
-1. Update `environments/dev/terraform.tfvars`.
-2. Update `environments/dev/backend.tf`, or pass backend values with `terraform init -backend-config=...`.
-3. Run:
-
-```bash
-cd environments/dev
-terraform init
-terraform plan -out dev-eks.tfplan
-terraform apply dev-eks.tfplan
-```
 
 ## Design Notes
 
