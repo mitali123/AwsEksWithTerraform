@@ -9,17 +9,17 @@ AWS account / aws_region
 
 +----------------------------------------------------------------------------------+
 | IAM + Observability                                                              |
-| - IAM roles: EKS control plane role, managed node role                            |
-| - CloudWatch: control plane logs, Container Insights                              |
-| - KMS: Kubernetes secret encryption                                               |
+| - IAM roles: EKS control plane role, managed node role                           |
+| - CloudWatch: control plane logs, Container Insights                             |
+| - KMS: Kubernetes secret encryption                                              |
 +----------------------------------------------------------------------------------+
                                       |
                                       v
 +----------------------------------------------------------------------------------+
 | EKS control plane                                                                |
-| - Kubernetes version: 1.30 default                                                |
-| - Uses private subnet ENIs                                                        |
-| - Manages the worker node through an EKS managed node group                       |
+| - Kubernetes version: 1.30 default                                               |
+| - Uses private subnet ENIs                                                       |
+| - Manages the worker node through an EKS managed node group                      |
 +----------------------------------------------------------------------------------+
                                       |
                                       v
