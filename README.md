@@ -90,45 +90,6 @@ Default networking values are defined in `variables.tf` and can be overridden pe
 - Existing S3 bucket for Terraform state
 - Existing DynamoDB table for Terraform state locking
 
-## Manual Deploy
-
-From the `dev` environment:
-
-```bash
-cd environments/dev
-cp terraform.tfvars.example terraform.tfvars
-```
-
-Either update the placeholder backend values in `environments/dev/backend.tf`, or pass them during init:
-
-```bash
-terraform init \
-  -backend-config="bucket=<existing-state-bucket>" \
-  -backend-config="key=eks/dev/terraform.tfstate" \
-  -backend-config="region=us-east-1" \
-  -backend-config="dynamodb_table=<existing-lock-table>" \
-  -backend-config="encrypt=true"
-terraform plan -out dev-eks.tfplan
-terraform apply dev-eks.tfplan
-```
-
-If `environments/dev/backend.tf` already has the correct backend values, use:
-
-```bash
-terraform init
-terraform plan -out dev-eks.tfplan
-terraform apply dev-eks.tfplan
-```
-
-The repository root is a reusable module. Deploy through `environments/dev` so remote state stays environment-specific.
-
-After apply finishes, configure `kubectl`:
-
-```bash
-aws eks update-kubeconfig --region us-east-1 --name dev-eks
-kubectl get nodes
-```
-
 ## Remote State
 
 Remote state is enabled in `environments/dev/backend.tf`. The S3 bucket and DynamoDB lock table must already exist.
@@ -176,25 +137,106 @@ Configure this GitHub repository secret:
 
 Create a GitHub Environment named `dev` with required reviewers. Pull requests run format, init, validate, and plan. Manual runs with `action=apply` wait for `dev` approval, then apply the saved plan artifact.
 
-## Cluster Autoscaler
+## Manual Deploy
 
-When `enable_cluster_autoscaler_iam = true`, Terraform creates the IAM role and IRSA trust policy for `kube-system/cluster-autoscaler`. Deploy the Kubernetes workload separately with Helm or GitOps.
-
-Use the `cluster_autoscaler_role_arn` output as the service account annotation:
-
-```yaml
-eks.amazonaws.com/role-arn: <cluster_autoscaler_role_arn>
-```
-
-Configure Cluster Autoscaler with:
+From the `dev` environment:
 
 ```bash
---cluster-name=dev-eks
---balance-similar-node-groups
---skip-nodes-with-system-pods=false
+cd environments/dev
+cp terraform.tfvars.example terraform.tfvars
+```
+
+Either update the placeholder backend values in `environments/dev/backend.tf`, or pass them during init:
+
+```bash
+terraform init \
+  -backend-config="bucket=<existing-state-bucket>" \
+  -backend-config="key=eks/dev/terraform.tfstate" \
+  -backend-config="region=us-east-1" \
+  -backend-config="dynamodb_table=<existing-lock-table>" \
+  -backend-config="encrypt=true"
+terraform plan -out dev-eks.tfplan
+terraform apply dev-eks.tfplan
+```
+
+If `environments/dev/backend.tf` already has the correct backend values, use:
+
+```bash
+terraform init
+terraform plan -out dev-eks.tfplan
+terraform apply dev-eks.tfplan
+```
+
+The repository root is a reusable module. Deploy through `environments/dev` so remote state stays environment-specific.
+
+After apply finishes, configure `kubectl`:
+
+```bash
+aws eks update-kubeconfig --region us-east-1 --name dev-eks
+kubectl get nodes
+```
+Note: Deployment with Github Actions workflow is recommended.
+
+## Cluster Autoscaler
+
+When `enable_cluster_autoscaler_iam = true`, Terraform creates the IAM role and IRSA trust policy for `kube-system/cluster-autoscaler`. 
+
+### Deploy Cluster Autoscaler with Helm
+
+1. Get the IAM role ARN from Terraform
+
+Use the `cluster_autoscaler_role_arn` output
+
+2. Add the Helm repo
+
+helm repo add autoscaler https://kubernetes.github.io/autoscaler
+helm repo update
+
+3. Create cluster-autoscaler-values.yaml
+
+```
+rbac:
+  serviceAccount:
+    create: true
+    name: cluster-autoscaler
+    annotations:
+      eks.amazonaws.com/role-arn: <cluster_autoscaler_role_arn>
+
+autoDiscovery:
+  clusterName: dev-eks
+
+awsRegion: ap-south-1
+
+extraArgs:
+  balance-similar-node-groups: "true"
+  skip-nodes-with-system-pods: "false"
+```
+
+Replace `cluster_autoscaler_role_arn` with the Terraform output.
+
+4. Install Cluster Autoscaler
+
+```
+helm upgrade --install cluster-autoscaler \
+  autoscaler/cluster-autoscaler \
+  -n kube-system \
+  --create-namespace \
+  -f cluster-autoscaler-values.yaml
+```
+
+5. Verify
+```
+kubectl get pods -n kube-system | grep cluster-autoscaler
+kubectl logs -n kube-system deployment/cluster-autoscaler
 ```
 
 The default node group has `min_size = 1`, `desired_size = 1`, and `max_size = 1`; increase `max_size` before expecting autoscaling.
+Note: Ensure your node group has max_size > desired_size, otherwise Cluster Autoscaler cannot scale out. For example:
+```
+min_size     = 1
+desired_size = 1
+max_size     = 5
+```
 
 ## Cleanup
 
